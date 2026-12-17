@@ -1,0 +1,18 @@
+npm warn deprecated mathjax-full@3.2.2: Version 4 replaces this package with the scoped package @mathjax/src
+
+added 41 packages in 3s
+sn-marp-editor@0.4.0 /home/runner/work/sn-marp-editor/sn-marp-editor
+├── @marp-team/marp-core@4.4.0
+└── esbuild@0.25.12
+
+
+> sn-marp-editor@0.4.0 build
+> node build.mjs
+
+
+  dist/app.js      3.8mb ⚠️
+  dist/app.js.map  8.8mb
+
+⚡ Done in 226ms
+bundle 12916 KB
+built sn-marp-editor 0.4.0 for https://allister779.github.io/sn-marp-editor
