@@ -69,6 +69,7 @@ trying changes.
 | `src/snippets.js` | The Insert menu entries and the starter deck |
 | `src/sn.js` | Connection to Standard Notes, and demo mode |
 | `src/export.js`, `src/runtime.js` | The exported HTML deck and its slide player |
+| `src/vendor/` | Standard Notes' component relay, included as a prebuilt file |
 | `build.mjs` | Bundles everything with esbuild and writes `ext.json` |
 | `.github/workflows/publish.yml` | Builds on every push to `main` and publishes to GitHub Pages |
 

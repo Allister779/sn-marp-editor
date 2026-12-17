@@ -1,7 +1,7 @@
 // Connection to Standard Notes through the official component relay.
 // Opened outside Standard Notes (straight in a browser), the editor runs in
 // demo mode and keeps its text in localStorage, which is handy for testing.
-import * as RelayModule from '@standardnotes/component-relay';
+import * as RelayModule from './vendor/component-relay.js';
 
 const ComponentRelay = RelayModule.default?.default ?? RelayModule.default ?? RelayModule.ComponentRelay ?? RelayModule;
 const DEMO_KEY = 'sn-marp-editor:demo';

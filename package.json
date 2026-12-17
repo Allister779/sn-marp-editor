@@ -25,8 +25,7 @@
     "main": "index.html"
   },
   "dependencies": {
-    "@marp-team/marp-core": "^4.1.0",
-    "@standardnotes/component-relay": "^2.3.0"
+    "@marp-team/marp-core": "^4.1.0"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"
