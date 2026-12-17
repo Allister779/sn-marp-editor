@@ -2,6 +2,8 @@
 // the writing checks. Nothing here depends on the renderer, so it can be
 // tested on its own.
 
+import { usedNames, bytesOf, formatBytes } from './pictures.js';
+
 export const THEMES = ['default', 'gaia', 'uncover'];
 
 // A thematic break: three or more -, * or _ with optional spaces. Marp splits
@@ -104,7 +106,7 @@ export function slideAtLine(info, line) {
  * Each issue: { level: 'warn' | 'info', line, slide, message, fix? }
  * where fix is { kind: 'insert-blank', line } or { kind: 'front-matter' }.
  */
-export function check(src, info = analyse(src), rendered = null, { knownThemes = THEMES } = {}) {
+export function check(src, info = analyse(src), rendered = null, { knownThemes = THEMES, pictures = [] } = {}) {
   const issues = [];
   const { lines, frontMatter } = info;
 
@@ -153,7 +155,8 @@ export function check(src, info = analyse(src), rendered = null, { knownThemes =
       if (!/^(https?:|data:|#)/i.test(url)) {
         issues.push({
           level: 'info', line: i, slide: slideAtLine(info, i),
-          message: `“${url}” is a local file, so it can't show in Standard Notes. It will appear when the deck sits next to that file.`,
+          message: `“${url}” is a file on a computer, so it can't show in Standard Notes. Use Insert › Picture from your computer to put the picture in the note instead.`,
+          fix: { kind: 'pictures' },
         });
       }
     }
@@ -168,6 +171,33 @@ export function check(src, info = analyse(src), rendered = null, { knownThemes =
       issues.push({ level: 'info', line: Math.min(s, lines.length - 1), slide: n, message: `Slide ${n + 1} is empty.` });
     }
   });
+
+  // pictures stored in the note
+  const used = usedNames(src);
+  const defined = new Set(pictures.map((p) => p.name.toLowerCase()));
+  for (const m of src.matchAll(/^\s{0,3}\[([^\]]+)\]:/gm)) defined.add(m[1].toLowerCase());
+  lines.forEach((line, i) => {
+    for (const m of line.matchAll(/!\[([^\]]*)\]\[([^\]]*)\]/g)) {
+      const name = (m[2] || m[1]).toLowerCase();
+      if (!defined.has(name)) {
+        issues.push({ level: 'warn', line: i, slide: slideAtLine(info, i),
+          message: `There's no picture called [${m[2] || m[1]}] in this note, so nothing will show here.` });
+      }
+    }
+  });
+  for (const p of pictures) {
+    if (!used.has(p.name.toLowerCase())) {
+      issues.push({ level: 'info', line: Math.max(0, lines.length - 1), slide: Math.max(0, info.slideStarts.length - 1),
+        message: `Picture [${p.name}] (${formatBytes(bytesOf(p.url))}) isn't used on any slide. Removing it makes the note smaller.`,
+        fix: { kind: 'remove-picture', name: p.name } });
+    }
+  }
+  const total = pictures.reduce((n, p) => n + bytesOf(p.url), 0);
+  if (total > 3 * 1048576) {
+    issues.push({ level: 'warn', line: 0, slide: 0,
+      message: `Pictures in this note add up to ${formatBytes(total)}. Very large notes sync slowly; remove pictures you don't use, or add smaller ones.`,
+      fix: { kind: 'pictures' } });
+  }
 
   if (rendered) {
     for (const n of rendered.overflow) {

@@ -11,6 +11,11 @@ ever leaving Standard Notes.
 - **Live preview.** Every slide renders with Marp as you type, side by side
   with the text, stacked on small screens, or as a slide grid. The slide
   under your cursor is highlighted; click a slide to jump to its source.
+- **Pictures from your computer.** Insert › Picture from your computer,
+  paste a picture, or drop one onto the editor. It's shrunk, compressed and
+  stored inside the note (so it syncs and stays encrypted with it), and the
+  slide gets a short tag like `![w:800][image-1]`. The Pictures button lists
+  what's stored.
 - **Insert menu** for the Marp syntax that's hard to remember: title slides,
   inverted and coloured slides, page numbers, headers and footers, sized,
   background and split-screen images, headings that fill the width, speaker
@@ -62,6 +67,25 @@ The plugin loads from GitHub Pages, so Standard Notes needs an internet
 connection to open it. Marp's built-in themes also load their fonts from an
 online font service. Your notes stay in Standard Notes: the plugin runs in
 a sandboxed frame and sends nothing anywhere.
+
+## Pictures
+
+Slides can use pictures from the web (`![w:600](https://…)`) or pictures
+stored in the note. Stored pictures are Markdown reference definitions at the
+end of the note:
+
+```markdown
+![bg right:40%][image-1]
+
+[image-1]: data:image/webp;base64,UklGR…
+```
+
+The editor hides those long lines and adds them back when it saves, so the
+note stays a normal Marp deck that Marp CLI or VS Code can render too.
+Pictures are scaled to at most 1920 pixels on the long edge and compressed:
+a typical photo ends up around 100–300 KB. Every picture makes the note
+bigger, and Standard Notes syncs the whole note, so remove pictures you stop
+using (the checks point them out).
 
 ## Presenting on two screens
 

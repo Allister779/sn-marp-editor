@@ -5,6 +5,7 @@ import { analyse, check, setFrontMatter, previewText, slideAtLine, THEMES } from
 import { SNIPPETS, SNIPPET_BY_ID, STARTER } from './snippets.js';
 import { connect } from './sn.js';
 import { buildHtmlDeck, fileName } from './export.js';
+import { splitPictures, joinPictures, usedNames, nextName, bytesOf, formatBytes, fileToPicture } from './pictures.js';
 import { PREF_KEY as THEMES_PREF, loadStored, upsert, validate, fetchTheme, isBuiltIn } from './themes.js';
 
 /* global __VERSION__ */
@@ -41,6 +42,10 @@ const ui = {
   toast: $('#toast'),
   status: $('#status'),
   where: $('#where'),
+  picturesPanel: $('#pictures'),
+  picturesList: $('#pictures-list'),
+  pictureInput: $('#picture-input'),
+  picturesBtn: $('#pictures-btn'),
   themesPanel: $('#themes'),
   themesList: $('#themes-list'),
   themeUrl: $('#theme-url'),
@@ -59,7 +64,13 @@ const state = {
   locked: false,
   loaded: false,
   customThemes: [],
+  pictures: [],   // stored in the note, hidden from the editor (see pictures.js)
 };
+
+/** The whole note: the text in the editor plus the stored pictures. */
+function fullText() {
+  return joinPictures(state.text, state.pictures);
+}
 
 // ---------------------------------------------------------------- connection
 
@@ -79,10 +90,13 @@ const sn = connect({
     ui.app.classList.toggle('locked', locked);
     ui.editor.spellcheck = spellcheck;
     if (metadataOnly && state.loaded) return;
-    if (text === state.text && state.loaded) return;
+    if (text === fullText() && state.loaded) return;
     const firstLoad = !state.loaded;
     state.loaded = true;
-    setText(text, { save: false });
+    const { body, pictures } = splitPictures(text);
+    state.pictures = pictures;
+    setText(body, { save: false });
+    if (!ui.picturesPanel.hidden) drawPictures();
     if (firstLoad) {
       ui.editor.setSelectionRange(0, 0);
       ui.editor.scrollTop = 0;
@@ -108,11 +122,10 @@ function scheduleRender(delay = 160) {
 }
 
 function render() {
-  const text = state.text;
-  state.info = analyse(text);
+  state.info = analyse(state.text);
   let out;
   try {
-    const r = marp.render(text, { htmlAsArray: true });
+    const r = marp.render(fullText(), { htmlAsArray: true });
     out = { slides: r.html, css: r.css, comments: r.comments || [] };
     ui.preview.classList.remove('error');
   } catch (err) {
@@ -175,7 +188,7 @@ let saveTimer = 0;
 function saveSoon() {
   if (state.locked) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => sn.save(state.text, previewText(state.text)), 120);
+  saveTimer = setTimeout(() => sn.save(fullText(), previewText(state.text)), 120);
 }
 
 ui.editor.addEventListener('input', () => {
@@ -293,6 +306,10 @@ function replaceRange(start, end, text, selStart = null, selEnd = null) {
 }
 
 function insertSnippet(snip) {
+  if (snip.where === 'picture') {
+    pickPictures();
+    return;
+  }
   if (snip.where === 'starter') {
     if (ui.editor.value.trim()) return toast('The starter deck replaces everything, so it only works in an empty note.');
     replaceRange(0, ui.editor.value.length, STARTER);
@@ -414,7 +431,7 @@ ui.editor.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------- checks
 
 function refreshChecks() {
-  state.issues = check(state.text, state.info, { overflow: state.overflow }, { knownThemes: knownThemes() });
+  state.issues = check(state.text, state.info, { overflow: state.overflow }, { knownThemes: knownThemes(), pictures: state.pictures });
   const warns = state.issues.filter((i) => i.level === 'warn').length;
   ui.checksCount.textContent = String(state.issues.length);
   ui.checksBtn.classList.toggle('has-warn', warns > 0);
@@ -446,7 +463,7 @@ function drawChecks() {
     if (issue.fix) {
       const fix = document.createElement('button');
       fix.className = 'fix';
-      fix.textContent = { 'front-matter': 'Add it', themes: 'Add theme' }[issue.fix.kind] || 'Fix';
+      fix.textContent = { 'front-matter': 'Add it', themes: 'Add theme', 'remove-picture': 'Remove', pictures: 'Add picture' }[issue.fix.kind] || 'Fix';
       fix.addEventListener('click', () => applyFix(issue.fix));
       li.appendChild(fix);
     }
@@ -461,6 +478,10 @@ function applyFix(fix) {
     let pos = 0;
     for (let i = 0; i < fix.line; i++) pos += lines[i].length + 1;
     replaceRange(pos, pos, '\n');
+  } else if (fix.kind === 'remove-picture') {
+    removePicture(fix.name);
+  } else if (fix.kind === 'pictures') {
+    openPictures();
   } else if (fix.kind === 'themes') {
     openThemes(state.info.frontMatter?.data.theme);
   } else if (fix.kind === 'front-matter') {
@@ -472,6 +493,7 @@ ui.checksBtn.addEventListener('click', () => {
   ui.checks.hidden = !ui.checks.hidden;
   ui.help.hidden = true;
   ui.themesPanel.hidden = true;
+  ui.picturesPanel.hidden = true;
   if (!ui.checks.hidden) drawChecks();
 });
 $('#checks-close').addEventListener('click', () => { ui.checks.hidden = true; });
@@ -482,6 +504,7 @@ $('#help-btn').addEventListener('click', () => {
   ui.help.hidden = !ui.help.hidden;
   ui.checks.hidden = true;
   ui.themesPanel.hidden = true;
+  ui.picturesPanel.hidden = true;
 });
 $('#help-close').addEventListener('click', () => { ui.help.hidden = true; });
 $('#version').textContent = VERSION;
@@ -499,6 +522,7 @@ function applyThemes(list, save = true) {
 
 function openThemes(wanted) {
   ui.themesPanel.hidden = false;
+  ui.picturesPanel.hidden = true;
   ui.checks.hidden = true;
   ui.help.hidden = true;
   themeMessage(wanted && !knownThemes().includes(wanted)
@@ -570,6 +594,128 @@ $('#theme-add-css').addEventListener('click', () => {
   }
 });
 $('#themes-close').addEventListener('click', () => { ui.themesPanel.hidden = true; });
+
+// ---------------------------------------------------------------- pictures
+
+function pickPictures() {
+  if (state.locked) return toast('This note is locked.');
+  ui.pictureInput.value = '';
+  ui.pictureInput.click();
+}
+
+ui.pictureInput.addEventListener('change', () => addPictureFiles([...ui.pictureInput.files]));
+
+// paste a picture straight into the editor
+ui.editor.addEventListener('paste', (e) => {
+  const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+  if (!files.length) return;
+  e.preventDefault();
+  addPictureFiles(files);
+});
+
+// or drop picture files onto it
+ui.editor.addEventListener('dragover', (e) => {
+  if ([...(e.dataTransfer?.items || [])].some((i) => i.kind === 'file')) {
+    e.preventDefault();
+    ui.editor.classList.add('drop');
+  }
+});
+ui.editor.addEventListener('dragleave', () => ui.editor.classList.remove('drop'));
+ui.editor.addEventListener('drop', (e) => {
+  const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+  ui.editor.classList.remove('drop');
+  if (!files.length) return;
+  e.preventDefault();
+  addPictureFiles(files);
+});
+
+async function addPictureFiles(files) {
+  if (state.locked) return toast('This note is locked.');
+  if (!files.length) return;
+  toast(files.length === 1 ? 'Adding the picture…' : `Adding ${files.length} pictures…`);
+  const added = [];
+  for (const file of files) {
+    try {
+      const pic = await fileToPicture(file);
+      const name = nextName(state.pictures);
+      state.pictures = [...state.pictures, { name, url: pic.url }];
+      added.push({ name, bytes: bytesOf(pic.url) });
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+  if (!added.length) return;
+  // insert a reference for each picture at the cursor; the first keyword is
+  // selected so it can be typed over (bg, bg right:40%, w:600 …)
+  const text = added.map((a) => `![w:800][${a.name}]`).join('\n\n');
+  const s = ui.editor.selectionStart;
+  const e = ui.editor.selectionEnd;
+  const before = ui.editor.value.slice(0, s);
+  const lead = s > 0 && !before.endsWith('\n') ? '\n\n' : '';
+  replaceRange(s, e, lead + text + '\n', lead.length + 2, lead.length + 7);
+  if (!ui.picturesPanel.hidden) drawPictures();
+  const total = added.reduce((n, a) => n + a.bytes, 0);
+  toast(`Added ${added.length === 1 ? 'the picture' : added.length + ' pictures'} (${formatBytes(total)}). Replace “w:800” with bg, bg right:40% or another size.`);
+}
+
+function removePicture(name) {
+  state.pictures = state.pictures.filter((p) => p.name !== name);
+  scheduleRender(0);
+  saveSoon();
+  if (!ui.picturesPanel.hidden) drawPictures();
+}
+
+function openPictures() {
+  ui.picturesPanel.hidden = false;
+  ui.checks.hidden = true;
+  ui.help.hidden = true;
+  ui.themesPanel.hidden = true;
+  drawPictures();
+}
+
+function drawPictures() {
+  const used = usedNames(state.text);
+  const total = state.pictures.reduce((n, p) => n + bytesOf(p.url), 0);
+  $('#pictures-total').textContent = state.pictures.length
+    ? `${state.pictures.length} picture${state.pictures.length === 1 ? '' : 's'} · ${formatBytes(total)} in this note`
+    : '';
+  ui.picturesList.innerHTML = '';
+  if (!state.pictures.length) {
+    ui.picturesList.innerHTML = '<li class="none">No pictures in this note yet.</li>';
+    return;
+  }
+  for (const p of state.pictures) {
+    const li = document.createElement('li');
+    const inUse = used.has(p.name.toLowerCase());
+    li.innerHTML = '<img alt=""><div class="pic-main"><code class="pic-name"></code><span class="pic-meta"></span></div><div class="pic-actions"></div>';
+    li.querySelector('img').src = p.url;
+    li.querySelector('.pic-name').textContent = `[${p.name}]`;
+    li.querySelector('.pic-meta').textContent = `${formatBytes(bytesOf(p.url))} · ${inUse ? 'used' : 'not used on any slide'}`;
+    if (!inUse) li.classList.add('unused');
+    const actions = li.querySelector('.pic-actions');
+    const btn = (label, fn) => { const b = document.createElement('button'); b.className = 'tool'; b.textContent = label; b.addEventListener('click', fn); actions.appendChild(b); };
+    btn('Insert', () => {
+      const s = ui.editor.selectionStart;
+      replaceRange(s, ui.editor.selectionEnd, `![w:800][${p.name}]`, 2, 7);
+      drawPictures();
+    });
+    btn('Remove', () => {
+      if (inUse && !confirmRemove(p.name)) return;
+      removePicture(p.name);
+    });
+    ui.picturesList.appendChild(li);
+  }
+}
+
+function confirmRemove(name) {
+  try { return window.confirm(`[${name}] is used on a slide. Remove it anyway? That slide will show a broken picture.`); } catch { return true; }
+}
+
+ui.picturesBtn.addEventListener('click', () => {
+  if (ui.picturesPanel.hidden) openPictures(); else ui.picturesPanel.hidden = true;
+});
+$('#pictures-add').addEventListener('click', pickPictures);
+$('#pictures-close').addEventListener('click', () => { ui.picturesPanel.hidden = true; });
 
 // ---------------------------------------------------------------- presenting
 // Presenting runs the same player as an exported deck, in a frame over the
@@ -667,9 +813,9 @@ ui.exportSel.addEventListener('change', () => {
   const v = ui.exportSel.value;
   ui.exportSel.value = '';
   const title = deckTitle();
-  if (v === 'md') download(fileName(title, 'md'), 'text/markdown', state.text);
+  if (v === 'md') download(fileName(title, 'md'), 'text/markdown', fullText());
   else if (v === 'html') download(fileName(title, 'html'), 'text/html', htmlDeck());
-  else if (v === 'copy-md') copy(state.text, 'Markdown');
+  else if (v === 'copy-md') copy(fullText(), 'Markdown');
   else if (v === 'copy-html') copy(htmlDeck(), 'HTML deck');
   else if (v === 'print') printDeck();
 });

@@ -22,7 +22,8 @@ export const SNIPPETS = [
     { id: 'ratio43', label: '4:3 slides', where: 'global', text: '<!-- size: 4:3 -->' },
   ] },
   { group: 'Images', items: [
-    { id: 'img', label: 'Image', where: 'cursor', text: '![|description|](https://)' },
+    { id: 'picture', label: 'Picture from your computer…', where: 'picture' },
+    { id: 'img', label: 'Image from the web', where: 'cursor', text: '![|description|](https://)' },
     { id: 'imgw', label: 'Image, set width', where: 'cursor', text: '![w:|400|](https://)' },
     { id: 'bg', label: 'Background image', where: 'cursor', text: '![bg](|https://|)' },
     { id: 'bgright', label: 'Background on the right', where: 'cursor', text: '![bg right:|40%|](https://)' },

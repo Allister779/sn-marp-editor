@@ -26,6 +26,9 @@
       <option value="">Theme…</option>
     </select>
 
+    <button id="pictures-btn" class="tool" title="Pictures stored in this note (paste or drop pictures into the editor to add them)">Pictures</button>
+    <input id="picture-input" type="file" accept="image/*" multiple hidden>
+
     <span class="spacer"></span>
 
     <button id="checks-btn" class="tool checks-btn" title="Writing checks">Checks <span id="checks-count" class="badge">0</span></button>
@@ -58,6 +61,16 @@
   <aside id="checks" class="panel" hidden>
     <div class="panel-head"><strong>Writing checks</strong><button id="checks-close" class="tool icon" aria-label="Close">✕</button></div>
     <ul id="checks-list"></ul>
+  </aside>
+
+  <aside id="pictures" class="panel" hidden>
+    <div class="panel-head"><strong>Pictures</strong><button id="pictures-close" class="tool icon" aria-label="Close">✕</button></div>
+    <div class="pictures-body">
+      <p class="muted">Pictures you add are shrunk, compressed and kept inside this note, so they sync and stay encrypted with it, and come along in exports. You can also paste a picture (Ctrl/⌘+V) or drop one onto the editor.</p>
+      <div class="row"><button id="pictures-add" class="tool primary">Add picture…</button><span id="pictures-total" class="muted"></span></div>
+      <p class="muted small">On a slide, a picture looks like <code>![w:800][image-1]</code>. Change <code>w:800</code> to <code>bg</code>, <code>bg right:40%</code>, <code>bg contain</code> or another size.</p>
+      <ul id="pictures-list"></ul>
+    </div>
   </aside>
 
   <aside id="themes" class="panel" hidden>
@@ -98,6 +111,8 @@ footer: "My talk"
       <p><code>![w:400](url)</code> sets the width · <code>![bg](url)</code> fills the background · <code>![bg right:40%](url)</code> splits the slide · <code>![bg contain](url)</code> shows all of it · several <code>bg</code> images sit side by side.</p>
       <h4>Text</h4>
       <p><code># &lt;!-- fit --&gt; Title</code> grows a heading to fill the width. <code>&lt;style scoped&gt;</code> styles one slide.</p>
+      <h4>Pictures from your computer</h4>
+      <p>Insert › Picture from your computer, paste, or drag a file onto the editor. The picture is stored in the note and used as <code>![w:800][image-1]</code>; the Pictures button lists them.</p>
       <h4>Custom themes</h4>
       <p>Theme › Manage themes adds a theme from a link to its .css file or from pasted CSS. A theme names itself with <code>/* @theme name */</code>; use it with <code>theme: name</code> in the front matter.</p>
       <h4>Speaker notes</h4>

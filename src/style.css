@@ -103,6 +103,23 @@ select.tool { padding-right: 6px; max-width: 180px; }
 .help-body pre { padding: 6px 8px; }
 .muted { color: var(--muted); }
 
+/* ---------- pictures panel */
+.pictures-body { padding: 6px 14px 14px; line-height: 1.45; }
+.pictures-body p { margin: 6px 0 10px; }
+.pictures-body .small { font-size: 12px; }
+.pictures-body .row { display: flex; gap: 10px; align-items: center; }
+.pictures-body code { font-family: var(--mono); font-size: 12px; background: var(--contrast-bg); border-radius: 4px; padding: 1px 4px; }
+#pictures-list { list-style: none; margin: 0; padding: 0; }
+#pictures-list li { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 6px; background: var(--contrast-bg); margin-bottom: 4px; }
+#pictures-list li.none { color: var(--muted); padding: 8px; }
+#pictures-list li.unused .pic-meta { color: var(--warn); }
+#pictures-list img { width: 72px; height: 48px; object-fit: cover; border-radius: 4px; background: #fff; flex: none; }
+#pictures-list .pic-main { flex: 1; min-width: 0; }
+#pictures-list .pic-name { display: inline-block; }
+#pictures-list .pic-meta { display: block; color: var(--muted); font-size: 11px; }
+#pictures-list .pic-actions { display: flex; gap: 4px; flex: none; }
+#editor.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+
 /* ---------- themes panel */
 .themes-body { padding: 6px 14px 14px; line-height: 1.45; }
 .themes-body p { margin: 6px 0 10px; }
