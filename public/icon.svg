@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Marp Slides">
+<rect x="4" y="10" width="56" height="36" rx="5" fill="#0288d1"/>
+<rect x="11" y="18" width="24" height="5" rx="2" fill="#fff"/>
+<rect x="11" y="27" width="34" height="3" rx="1.5" fill="#b3e5fc"/>
+<rect x="11" y="33" width="28" height="3" rx="1.5" fill="#b3e5fc"/>
+<path d="M32 46v8M22 56h20" stroke="#0288d1" stroke-width="4" stroke-linecap="round"/>
+</svg>

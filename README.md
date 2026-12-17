@@ -1,0 +1,89 @@
+# Marp Slides for Standard Notes
+
+A [Standard Notes](https://standardnotes.com) editor for writing slide decks
+in [Marp](https://marp.app) Markdown, the format built on
+[Marpit](https://marpit.marp.app). Write slides as Markdown in a note, see
+them rendered beside the text, and present or export them, without the note
+ever leaving Standard Notes.
+
+## What it does
+
+- **Live preview.** Every slide renders with Marp as you type, side by side
+  with the text, stacked on small screens, or as a slide grid. The slide
+  under your cursor is highlighted; click a slide to jump to its source.
+- **Insert menu** for the Marp syntax that's hard to remember: title slides,
+  inverted and coloured slides, page numbers, headers and footers, sized,
+  background and split-screen images, headings that fill the width, speaker
+  notes, per-slide styles and two-column layouts.
+- **Theme picker** for Marp's built-in themes (default, gaia, uncover). It
+  writes the `theme:` line in the front matter for you.
+- **Writing checks** that catch the mistakes that make a deck render wrong:
+  - a `---` straight after text, which Markdown turns into a heading instead
+    of a new slide (one click adds the missing blank line)
+  - a `---` straight after an HTML line, which merges two slides
+  - slides whose content runs off the bottom edge
+  - missing `marp: true` front matter, unknown themes, inline `style`
+    attributes, local image paths and empty slides
+- **Present** right in the note: arrow keys or Space to move, `n` for
+  speaker notes, `f` for fullscreen, `Esc` to stop.
+- **Export** a self-contained HTML deck that plays in any browser, with
+  keyboard controls, speaker notes and a slide overview, or save the
+  Markdown, print to PDF, or copy either to the clipboard.
+- Follows your Standard Notes theme, respects locked notes and the
+  spellcheck setting, and shows a short summary in the notes list.
+
+Keys: <kbd>Ctrl/⌘ + Enter</kbd> new slide · <kbd>Ctrl/⌘ + /</kbd> speaker
+note · <kbd>Ctrl/⌘ + Shift + P</kbd> present. The **?** button opens a Marp
+cheat sheet.
+
+## Install
+
+1. In Standard Notes (desktop or web), open **Preferences › General ›
+   Advanced options › Install external plugin**.
+2. Paste this address and confirm:
+   `https://allister779.github.io/sn-marp-editor/ext.json`
+3. Open a note, choose **Marp Slides** from the note's editor menu, and start
+   writing. In an empty note, **Insert › Starter deck** gives you a short
+   example to edit.
+
+The plugin loads from GitHub Pages, so Standard Notes needs an internet
+connection to open it. Your notes stay in Standard Notes: the plugin runs in
+a sandboxed frame and sends nothing anywhere.
+
+## How it works
+
+Standard Notes runs editor plugins as web pages in a frame and talks to them
+through the official
+[component relay](https://github.com/standardnotes/component-relay). The
+note's text is the Markdown; nothing else is stored in it. The view mode and
+split position are saved as plugin preferences.
+
+Opened straight in a browser instead of inside Standard Notes, the editor
+runs in demo mode and keeps its text in that browser, which is useful for
+trying changes.
+
+| File | Purpose |
+|------|---------|
+| `src/main.js` | The editor: rendering, sync between text and slides, menus, presenting, export |
+| `src/deck.js` | Reads a deck: front matter, slide boundaries, and the writing checks |
+| `src/snippets.js` | The Insert menu entries and the starter deck |
+| `src/sn.js` | Connection to Standard Notes, and demo mode |
+| `src/export.js`, `src/runtime.js` | The exported HTML deck and its slide player |
+| `build.mjs` | Bundles everything with esbuild and writes `ext.json` |
+| `.github/workflows/publish.yml` | Builds on every push to `main` and publishes to GitHub Pages |
+
+## Develop
+
+```bash
+npm install
+npm run build     # builds into dist/
+npm run dev       # builds and serves dist/ at http://localhost:8001
+```
+
+To try a development build inside Standard Notes, install
+`http://localhost:8001/ext.json` as an external plugin.
+
+## Licence
+
+AGPL-3.0, the same as Standard Notes' component relay, which this plugin
+includes. Marp is MIT-licensed.

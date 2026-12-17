@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marp Slides</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<style id="marp-css"></style>
+</head>
+<body>
+<div id="app" class="sn-component">
+
+  <header class="toolbar" role="toolbar" aria-label="Marp Slides">
+    <div class="seg" role="group" aria-label="View">
+      <button data-mode="edit" aria-pressed="false" title="Editor only">Edit</button>
+      <button data-mode="split" aria-pressed="true" title="Editor and preview">Split</button>
+      <button data-mode="preview" aria-pressed="false" title="Preview only">Preview</button>
+    </div>
+
+    <button id="new-slide" class="tool" title="New slide (Ctrl/⌘ + Enter)">+ Slide</button>
+    <select id="insert" class="tool" aria-label="Insert">
+      <option value="">Insert…</option>
+    </select>
+    <select id="theme" class="tool" aria-label="Theme">
+      <option value="">Theme…</option>
+    </select>
+
+    <span class="spacer"></span>
+
+    <button id="checks-btn" class="tool checks-btn" title="Writing checks">Checks <span id="checks-count" class="badge">0</span></button>
+    <select id="export" class="tool" aria-label="Export">
+      <option value="">Export…</option>
+      <option value="html">HTML deck (plays in any browser)</option>
+      <option value="md">Markdown file (.md)</option>
+      <option value="print">Print or save as PDF</option>
+      <option value="copy-md">Copy Markdown</option>
+      <option value="copy-html">Copy HTML deck</option>
+    </select>
+    <button id="present-btn" class="tool primary" title="Present (Ctrl/⌘ + Shift + P)">▶ Present</button>
+    <button id="help-btn" class="tool icon" title="Marp cheat sheet" aria-label="Help">?</button>
+  </header>
+
+  <main id="panes" data-mode="split">
+    <textarea id="editor" spellcheck="true" aria-label="Slide source (Markdown)" placeholder="# Start writing your first slide&#10;&#10;Separate slides with a line containing three dashes: ---"></textarea>
+    <div id="gutter" role="separator" aria-orientation="vertical" title="Drag to resize · double-click to reset"></div>
+    <div id="preview" aria-label="Slide preview">
+      <div id="slides"></div>
+    </div>
+  </main>
+
+  <footer class="statusbar">
+    <span id="where"></span>
+    <span id="status"></span>
+    <span class="locked-badge">Locked</span>
+  </footer>
+
+  <aside id="checks" class="panel" hidden>
+    <div class="panel-head"><strong>Writing checks</strong><button id="checks-close" class="tool icon" aria-label="Close">✕</button></div>
+    <ul id="checks-list"></ul>
+  </aside>
+
+  <aside id="help" class="panel" hidden>
+    <div class="panel-head"><strong>Marp cheat sheet</strong><button id="help-close" class="tool icon" aria-label="Close">✕</button></div>
+    <div class="help-body">
+      <h4>Slides</h4>
+      <p>A line with <code>---</code> starts a new slide. Leave a blank line above it, or Markdown turns the text above into a heading.</p>
+      <h4>Front matter (top of the note)</h4>
+<pre>---
+marp: true
+theme: gaia
+paginate: true
+footer: "My talk"
+---</pre>
+      <h4>Directives</h4>
+      <p><code>&lt;!-- paginate: true --&gt;</code> applies from that slide onward.<br>
+      <code>&lt;!-- _paginate: false --&gt;</code> with an underscore applies to one slide only.<br>
+      Common ones: <code>class</code> (<code>lead</code>, <code>invert</code>), <code>backgroundColor</code>, <code>color</code>, <code>header</code>, <code>footer</code>, <code>size</code>.</p>
+      <h4>Images</h4>
+      <p><code>![w:400](url)</code> sets the width · <code>![bg](url)</code> fills the background · <code>![bg right:40%](url)</code> splits the slide · <code>![bg contain](url)</code> shows all of it · several <code>bg</code> images sit side by side.</p>
+      <h4>Text</h4>
+      <p><code># &lt;!-- fit --&gt; Title</code> grows a heading to fill the width. <code>&lt;style scoped&gt;</code> styles one slide.</p>
+      <h4>Speaker notes</h4>
+      <p>Any other HTML comment, <code>&lt;!-- like this --&gt;</code>, becomes a speaker note. Press <kbd>n</kbd> while presenting to see them.</p>
+      <h4>Keys</h4>
+      <p><kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> new slide · <kbd>Ctrl/⌘</kbd>+<kbd>/</kbd> speaker note · <kbd>Ctrl/⌘</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> present.<br>
+      Presenting: arrows or Space to move, <kbd>n</kbd> notes, <kbd>f</kbd> fullscreen, <kbd>Esc</kbd> to stop. Double-click a preview slide to present from it.</p>
+      <p class="muted">Marp documentation: marpit.marp.app · Marp Slides <span id="version"></span></p>
+    </div>
+  </aside>
+
+  <div id="present" tabindex="-1" hidden>
+    <div id="stage"></div>
+    <div id="present-notes"></div>
+    <div class="present-bar">
+      <button id="p-prev" aria-label="Previous slide">◀</button>
+      <span id="present-counter"></span>
+      <button id="p-next" aria-label="Next slide">▶</button>
+      <button id="p-notes">Notes</button>
+      <button id="p-full" aria-label="Fullscreen">⛶</button>
+      <button id="p-exit">Done</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" hidden></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+# Build the plugin and publish it to the gh-pages branch, which GitHub Pages
+# serves at https://<owner>.github.io/<repo>/. Standard Notes installs the
+# plugin from ext.json there.
+name: Build and publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install
+        run: npm install --no-audit --no-fund 2>&1 | tee build.log
+
+      - name: Build
+        env:
+          BASE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          npm ls --depth=0 2>&1 | tee -a build.log
+          npm run build 2>&1 | tee -a build.log; test ${PIPESTATUS[0]} -eq 0
+
+      - name: Smoke test the bundle
+        run: |
+          test -s dist/app.js
+          test -s dist/index.html
+          node -e "const e=require('./dist/ext.json'); if(!e.url||!e.identifier) process.exit(1); console.log(e.name, e.version, e.url)"
+
+      - name: Publish to gh-pages
+        run: |
+          cd dist
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
+
+      - name: Save the build log to the build-log branch
+        if: always()
+        run: |
+          mkdir -p /tmp/log && cp build.log /tmp/log/ 2>/dev/null || echo "no log" > /tmp/log/build.log
+          echo "${{ job.status }} ${GITHUB_SHA}" > /tmp/log/status.txt
+          cd /tmp/log
+          git init -q -b build-log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "Build log for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" build-log
