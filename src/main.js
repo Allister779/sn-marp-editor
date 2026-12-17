@@ -5,12 +5,21 @@ import { analyse, check, setFrontMatter, previewText, slideAtLine, THEMES } from
 import { SNIPPETS, SNIPPET_BY_ID, STARTER } from './snippets.js';
 import { connect } from './sn.js';
 import { buildHtmlDeck, fileName } from './export.js';
+import { PREF_KEY as THEMES_PREF, loadStored, upsert, validate, fetchTheme, isBuiltIn } from './themes.js';
 
 /* global __VERSION__ */
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
 const $ = (sel) => document.querySelector(sel);
 
-const marp = new Marp({ html: true, inlineSVG: true });
+// Custom themes are added to a fresh Marp instance whenever the list changes.
+function makeMarp(themes) {
+  const m = new Marp({ html: true, inlineSVG: true });
+  for (const t of themes) {
+    try { m.themeSet.add(t.css); } catch (err) { console.warn(`Theme ${t.name} could not be loaded:`, err); }
+  }
+  return m;
+}
+let marp = makeMarp([]);
 
 const ui = {
   app: $('#app'),
@@ -35,6 +44,11 @@ const ui = {
   toast: $('#toast'),
   status: $('#status'),
   where: $('#where'),
+  themesPanel: $('#themes'),
+  themesList: $('#themes-list'),
+  themeUrl: $('#theme-url'),
+  themeCss: $('#theme-css'),
+  themeMsg: $('#theme-msg'),
 };
 
 const state = {
@@ -47,6 +61,7 @@ const state = {
   presenting: -1,
   locked: false,
   loaded: false,
+  customThemes: [],
 };
 
 // ---------------------------------------------------------------- connection
@@ -59,6 +74,7 @@ const sn = connect({
     setMode(sn.getPref('mode') || 'split', false);
     const ratio = parseFloat(sn.getPref('split'));
     if (ratio > 0.15 && ratio < 0.85) setSplit(ratio);
+    applyThemes(loadStored((k) => sn.getPref(k)), false);
   },
   onNote: ({ text, metadataOnly, locked, spellcheck }) => {
     state.locked = locked;
@@ -347,15 +363,38 @@ ui.insert.addEventListener('change', () => {
 });
 $('#new-slide').addEventListener('click', () => insertSnippet(SNIPPET_BY_ID.slide));
 
-// Theme menu
-for (const t of THEMES) {
-  const o = document.createElement('option');
-  o.value = t;
-  o.textContent = `Theme: ${t}`;
-  ui.theme.appendChild(o);
+// Theme menu: built-in themes, your themes, and the theme manager
+function buildThemeMenu() {
+  ui.theme.innerHTML = '<option value="">Theme…</option>';
+  const add = (parent, value, label) => {
+    const o = document.createElement('option');
+    o.value = value;
+    o.textContent = label;
+    parent.appendChild(o);
+  };
+  const builtIn = document.createElement('optgroup');
+  builtIn.label = 'Built into Marp';
+  THEMES.forEach((t) => add(builtIn, t, `Theme: ${t}`));
+  ui.theme.appendChild(builtIn);
+  const custom = state.customThemes.filter((t) => !isBuiltIn(t.name));
+  if (custom.length) {
+    const g = document.createElement('optgroup');
+    g.label = 'Your themes';
+    custom.forEach((t) => add(g, t.name, `Theme: ${t.name}`));
+    ui.theme.appendChild(g);
+  }
+  add(ui.theme, '__manage', 'Manage themes…');
+  syncThemeMenu();
 }
+buildThemeMenu();
+
+function knownThemes() {
+  return [...new Set([...THEMES, ...state.customThemes.map((t) => t.name)])];
+}
+
 ui.theme.addEventListener('change', () => {
   const t = ui.theme.value;
+  if (t === '__manage') { syncThemeMenu(); openThemes(); return; }
   if (!t) return;
   const next = setFrontMatter(ui.editor.value, 'theme', t);
   replaceRange(0, ui.editor.value.length, next);
@@ -363,7 +402,7 @@ ui.theme.addEventListener('change', () => {
 });
 function syncThemeMenu() {
   const t = state.info.frontMatter?.data.theme || 'default';
-  const known = THEMES.includes(t);
+  const known = knownThemes().includes(t);
   ui.theme.value = known ? t : '';
   ui.theme.querySelector('option[value=""]').textContent = known ? 'Theme…' : `Theme: ${t} (custom)`;
 }
@@ -379,7 +418,7 @@ ui.editor.addEventListener('keydown', (e) => {
 // ---------------------------------------------------------------- checks
 
 function refreshChecks() {
-  state.issues = check(state.text, state.info, { overflow: state.overflow });
+  state.issues = check(state.text, state.info, { overflow: state.overflow }, { knownThemes: knownThemes() });
   const warns = state.issues.filter((i) => i.level === 'warn').length;
   ui.checksCount.textContent = String(state.issues.length);
   ui.checksBtn.classList.toggle('has-warn', warns > 0);
@@ -411,7 +450,7 @@ function drawChecks() {
     if (issue.fix) {
       const fix = document.createElement('button');
       fix.className = 'fix';
-      fix.textContent = issue.fix.kind === 'front-matter' ? 'Add it' : 'Fix';
+      fix.textContent = { 'front-matter': 'Add it', themes: 'Add theme' }[issue.fix.kind] || 'Fix';
       fix.addEventListener('click', () => applyFix(issue.fix));
       li.appendChild(fix);
     }
@@ -426,6 +465,8 @@ function applyFix(fix) {
     let pos = 0;
     for (let i = 0; i < fix.line; i++) pos += lines[i].length + 1;
     replaceRange(pos, pos, '\n');
+  } else if (fix.kind === 'themes') {
+    openThemes(state.info.frontMatter?.data.theme);
   } else if (fix.kind === 'front-matter') {
     replaceRange(0, value.length, setFrontMatter(value, 'marp', 'true'));
   }
@@ -434,6 +475,7 @@ function applyFix(fix) {
 ui.checksBtn.addEventListener('click', () => {
   ui.checks.hidden = !ui.checks.hidden;
   ui.help.hidden = true;
+  ui.themesPanel.hidden = true;
   if (!ui.checks.hidden) drawChecks();
 });
 $('#checks-close').addEventListener('click', () => { ui.checks.hidden = true; });
@@ -443,9 +485,95 @@ $('#checks-close').addEventListener('click', () => { ui.checks.hidden = true; })
 $('#help-btn').addEventListener('click', () => {
   ui.help.hidden = !ui.help.hidden;
   ui.checks.hidden = true;
+  ui.themesPanel.hidden = true;
 });
 $('#help-close').addEventListener('click', () => { ui.help.hidden = true; });
 $('#version').textContent = VERSION;
+
+// ---------------------------------------------------------------- custom themes
+
+function applyThemes(list, save = true) {
+  state.customThemes = list;
+  marp = makeMarp(list);
+  if (save) sn.setPref(THEMES_PREF, list);
+  buildThemeMenu();
+  if (!ui.themesPanel.hidden) drawThemes();
+  scheduleRender(0);
+}
+
+function openThemes(wanted) {
+  ui.themesPanel.hidden = false;
+  ui.checks.hidden = true;
+  ui.help.hidden = true;
+  themeMessage(wanted && !knownThemes().includes(wanted)
+    ? `This deck uses “${wanted}”. Add that theme's CSS here: paste a link to the .css file, or the CSS itself.`
+    : '');
+  drawThemes();
+}
+
+function themeMessage(text, kind = 'info') {
+  ui.themeMsg.textContent = text;
+  ui.themeMsg.className = `theme-msg ${kind}`;
+  ui.themeMsg.hidden = !text;
+}
+
+function drawThemes() {
+  ui.themesList.innerHTML = '';
+  if (!state.customThemes.length) {
+    ui.themesList.innerHTML = '<li class="none">No custom themes yet.</li>';
+    return;
+  }
+  const inUse = state.info.frontMatter?.data.theme;
+  for (const t of state.customThemes) {
+    const li = document.createElement('li');
+    li.innerHTML = '<div class="t-main"><strong class="t-name"></strong><span class="t-src"></span></div><div class="t-actions"></div>';
+    li.querySelector('.t-name').textContent = t.name + (t.name === inUse ? ' (this deck)' : '') + (isBuiltIn(t.name) ? ' · replaces built-in' : '');
+    li.querySelector('.t-src').textContent = `${t.source ? 'From ' + t.source : 'Pasted CSS'} · ${(t.css.length / 1024).toFixed(1)} KB · ${new Date(t.updated).toLocaleDateString()}`;
+    const actions = li.querySelector('.t-actions');
+    const btn = (label, fn) => { const b = document.createElement('button'); b.className = 'tool'; b.textContent = label; b.addEventListener('click', fn); actions.appendChild(b); };
+    if (t.name !== inUse) btn('Use', () => { ui.theme.value = t.name; ui.theme.dispatchEvent(new Event('change')); drawThemes(); });
+    if (t.source) btn('Update', () => addFromUrl(t.source));
+    btn('Remove', () => {
+      applyThemes(state.customThemes.filter((x) => x.name !== t.name));
+      themeMessage(`Removed “${t.name}”.`);
+    });
+    ui.themesList.appendChild(li);
+  }
+}
+
+function storeTheme(css, source) {
+  const { name } = validate(css, { tryAdd: (c) => new Marp().themeSet.add(c) });
+  const existed = state.customThemes.some((t) => t.name === name);
+  applyThemes(upsert(state.customThemes, { name, css, source, updated: Date.now() }));
+  const using = state.info.frontMatter?.data.theme === name;
+  themeMessage(`${existed ? 'Updated' : 'Added'} “${name}”.${using ? '' : ` To use it, pick it from the Theme menu or set “theme: ${name}” in the front matter.`}`, 'ok');
+  return name;
+}
+
+async function addFromUrl(url) {
+  url = (url || '').trim();
+  if (!url) return themeMessage('Paste the address of a .css file first.', 'error');
+  themeMessage('Downloading…');
+  try {
+    const { css, source } = await fetchTheme(url);
+    storeTheme(css, source);
+    ui.themeUrl.value = '';
+  } catch (err) {
+    themeMessage(err.message, 'error');
+  }
+}
+
+$('#theme-add-url').addEventListener('click', () => addFromUrl(ui.themeUrl.value));
+ui.themeUrl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addFromUrl(ui.themeUrl.value); } });
+$('#theme-add-css').addEventListener('click', () => {
+  try {
+    storeTheme(ui.themeCss.value, '');
+    ui.themeCss.value = '';
+  } catch (err) {
+    themeMessage(err.message, 'error');
+  }
+});
+$('#themes-close').addEventListener('click', () => { ui.themesPanel.hidden = true; });
 
 // ---------------------------------------------------------------- presenting
 

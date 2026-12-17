@@ -15,8 +15,13 @@ ever leaving Standard Notes.
   inverted and coloured slides, page numbers, headers and footers, sized,
   background and split-screen images, headings that fill the width, speaker
   notes, per-slide styles and two-column layouts.
-- **Theme picker** for Marp's built-in themes (default, gaia, uncover). It
-  writes the `theme:` line in the front matter for you.
+- **Theme picker** for Marp's built-in themes (default, gaia, uncover) and
+  your own. It writes the `theme:` line in the front matter for you.
+- **Custom themes.** Under **Theme › Manage themes**, add any Marp theme CSS
+  from a link (a GitHub file page works) or by pasting it. Themes are saved
+  in the plugin's settings, which Standard Notes encrypts and syncs, so
+  they're on every device and nothing is downloaded while you write. Use
+  **Update** to fetch a new version of a theme added from a link.
 - **Writing checks** that catch the mistakes that make a deck render wrong:
   - a `---` straight after text, which Markdown turns into a heading instead
     of a new slide (one click adds the missing blank line)
@@ -47,7 +52,8 @@ cheat sheet.
    example to edit.
 
 The plugin loads from GitHub Pages, so Standard Notes needs an internet
-connection to open it. Your notes stay in Standard Notes: the plugin runs in
+connection to open it. Marp's built-in themes also load their fonts from an
+online font service. Your notes stay in Standard Notes: the plugin runs in
 a sandboxed frame and sends nothing anywhere.
 
 ## How it works
@@ -66,6 +72,7 @@ trying changes.
 |------|---------|
 | `src/main.js` | The editor: rendering, sync between text and slides, menus, presenting, export |
 | `src/deck.js` | Reads a deck: front matter, slide boundaries, and the writing checks |
+| `src/themes.js` | Custom themes: reading, fetching and storing theme CSS |
 | `src/snippets.js` | The Insert menu entries and the starter deck |
 | `src/sn.js` | Connection to Standard Notes, and demo mode |
 | `src/export.js`, `src/runtime.js` | The exported HTML deck and its slide player |
@@ -88,3 +95,17 @@ To try a development build inside Standard Notes, install
 
 AGPL-3.0, the same as Standard Notes' component relay, which this plugin
 includes. Marp is MIT-licensed.
+
+## Using a custom theme
+
+For example, the FOSS UAV theme from the presentations repo:
+
+1. Open **Theme › Manage themes**.
+2. Paste `https://github.com/Allister779/presentations/blob/main/themes/fossuav.css`
+   and choose **Add**.
+3. Pick **fossuav** from the Theme menu, or put `theme: fossuav` in the front
+   matter.
+
+A theme is a CSS file whose first comment names it, `/* @theme name */`. It
+can build on a built-in theme with `@import 'default';`. Images or fonts it
+links to load from wherever they're hosted.

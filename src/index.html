@@ -60,6 +60,24 @@
     <ul id="checks-list"></ul>
   </aside>
 
+  <aside id="themes" class="panel" hidden>
+    <div class="panel-head"><strong>Themes</strong><button id="themes-close" class="tool icon" aria-label="Close">✕</button></div>
+    <div class="themes-body">
+      <p class="muted">Add a Marp theme: a CSS file that starts with <code>/* @theme name */</code>. Themes are saved with this plugin's settings and sync with your Standard Notes account.</p>
+      <div id="theme-msg" class="theme-msg" role="status" hidden></div>
+      <label for="theme-url">From a link (a GitHub file page works)</label>
+      <div class="row">
+        <input id="theme-url" type="url" placeholder="https://github.com/you/repo/blob/main/themes/mytheme.css" spellcheck="false">
+        <button id="theme-add-url" class="tool primary">Add</button>
+      </div>
+      <label for="theme-css">Or paste the CSS</label>
+      <textarea id="theme-css" rows="5" spellcheck="false" placeholder="/* @theme mytheme */&#10;@import 'default';&#10;section { background: #0f1b2a; color: #f4f2ec; }"></textarea>
+      <div class="row end"><button id="theme-add-css" class="tool">Add pasted theme</button></div>
+      <h4>Your themes</h4>
+      <ul id="themes-list"></ul>
+    </div>
+  </aside>
+
   <aside id="help" class="panel" hidden>
     <div class="panel-head"><strong>Marp cheat sheet</strong><button id="help-close" class="tool icon" aria-label="Close">✕</button></div>
     <div class="help-body">
@@ -80,6 +98,8 @@ footer: "My talk"
       <p><code>![w:400](url)</code> sets the width · <code>![bg](url)</code> fills the background · <code>![bg right:40%](url)</code> splits the slide · <code>![bg contain](url)</code> shows all of it · several <code>bg</code> images sit side by side.</p>
       <h4>Text</h4>
       <p><code># &lt;!-- fit --&gt; Title</code> grows a heading to fill the width. <code>&lt;style scoped&gt;</code> styles one slide.</p>
+      <h4>Custom themes</h4>
+      <p>Theme › Manage themes adds a theme from a link to its .css file or from pasted CSS. A theme names itself with <code>/* @theme name */</code>; use it with <code>theme: name</code> in the front matter.</p>
       <h4>Speaker notes</h4>
       <p>Any other HTML comment, <code>&lt;!-- like this --&gt;</code>, becomes a speaker note. Press <kbd>n</kbd> while presenting to see them.</p>
       <h4>Keys</h4>

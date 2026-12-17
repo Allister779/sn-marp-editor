@@ -104,7 +104,7 @@ export function slideAtLine(info, line) {
  * Each issue: { level: 'warn' | 'info', line, slide, message, fix? }
  * where fix is { kind: 'insert-blank', line } or { kind: 'front-matter' }.
  */
-export function check(src, info = analyse(src), rendered = null) {
+export function check(src, info = analyse(src), rendered = null, { knownThemes = THEMES } = {}) {
   const issues = [];
   const { lines, frontMatter } = info;
 
@@ -116,10 +116,11 @@ export function check(src, info = analyse(src), rendered = null) {
     });
   }
   const theme = frontMatter?.data.theme;
-  if (theme && !THEMES.includes(theme)) {
+  if (theme && !knownThemes.includes(theme)) {
     issues.push({
       level: 'warn', line: frontMatter.start, slide: 0,
-      message: `Theme “${theme}” isn't built into Marp, so this preview falls back to the default theme. It will work where that theme's CSS is supplied, as in the presentations repo.`,
+      message: `Theme “${theme}” isn't installed, so this preview uses the default theme. Add its CSS under Theme › Manage themes.`,
+      fix: { kind: 'themes' },
     });
   }
 
