@@ -127,18 +127,9 @@ select.tool { padding-right: 6px; max-width: 180px; }
 .theme-msg.error { border-left: 3px solid var(--warn); }
 
 /* ---------- presenting */
-#present { position: absolute; inset: 0; z-index: 50; background: #000; display: flex; flex-direction: column; outline: none; }
+#present { position: absolute; inset: 0; z-index: 50; background: #000; }
 #present[hidden] { display: none; }
-#stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-#stage > .marpit { width: 100%; height: 100%; }
-#stage > .marpit > svg { display: block; width: 100%; height: 100%; }
-#present-notes { display: none; max-height: 32%; overflow: auto; padding: 12px 20px; background: #111; color: #e8e8e8;
-  font-size: 16px; line-height: 1.5; white-space: pre-wrap; border-top: 1px solid #333; }
-#present.show-notes #present-notes { display: block; }
-.present-bar { display: flex; gap: 6px; justify-content: center; align-items: center; padding: 6px; background: #111; color: #ddd; }
-.present-bar button { background: #2a2a2a; border: 0; color: #eee; font: inherit; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
-.present-bar button:hover { background: #3a3a3a; }
-#present-counter { font-variant-numeric: tabular-nums; padding: 0 8px; min-width: 64px; text-align: center; }
+#present-frame { display: block; width: 100%; height: 100%; border: 0; }
 
 /* ---------- toast */
 #toast { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); max-width: 90%; z-index: 60;

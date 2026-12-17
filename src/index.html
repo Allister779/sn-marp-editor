@@ -104,23 +104,15 @@ footer: "My talk"
       <p>Any other HTML comment, <code>&lt;!-- like this --&gt;</code>, becomes a speaker note. Press <kbd>n</kbd> while presenting to see them.</p>
       <h4>Keys</h4>
       <p><kbd>Ctrl/⌘</kbd>+<kbd>Enter</kbd> new slide · <kbd>Ctrl/⌘</kbd>+<kbd>/</kbd> speaker note · <kbd>Ctrl/⌘</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> present.<br>
-      Presenting: arrows or Space to move, <kbd>n</kbd> notes, <kbd>f</kbd> fullscreen, <kbd>Esc</kbd> to stop. Double-click a preview slide to present from it.</p>
+      Double-click a preview slide to present from it.</p>
+      <h4>Presenting</h4>
+      <p>Arrows or Space move between slides · <kbd>s</kbd> swaps between the audience view and the presenter view (current and next slide, notes, timer) · <kbd>p</kbd> opens the other view in a second window · <kbd>n</kbd> notes · <kbd>o</kbd> all slides · <kbd>t</kbd> restarts the timer · <kbd>Esc</kbd> stops.<br>
+      Standard Notes' desktop app doesn't allow second windows or fullscreen for editors. For a second screen, use Export › HTML deck, open it in your browser and press <kbd>p</kbd>: the two windows stay in step, and <kbd>s</kbd> swaps which one shows what.</p>
       <p class="muted">Marp documentation: marpit.marp.app · Marp Slides <span id="version"></span></p>
     </div>
   </aside>
 
-  <div id="present" tabindex="-1" hidden>
-    <div id="stage"></div>
-    <div id="present-notes"></div>
-    <div class="present-bar">
-      <button id="p-prev" aria-label="Previous slide">◀</button>
-      <span id="present-counter"></span>
-      <button id="p-next" aria-label="Next slide">▶</button>
-      <button id="p-notes">Notes</button>
-      <button id="p-full" aria-label="Fullscreen">⛶</button>
-      <button id="p-exit">Done</button>
-    </div>
-  </div>
+  <div id="present" hidden></div>
 
   <div id="toast" role="status" hidden></div>
 </div>

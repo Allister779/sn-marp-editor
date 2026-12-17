@@ -29,11 +29,18 @@ ever leaving Standard Notes.
   - slides whose content runs off the bottom edge
   - missing `marp: true` front matter, unknown themes, inline `style`
     attributes, local image paths and empty slides
-- **Present** right in the note: arrow keys or Space to move, `n` for
-  speaker notes, `f` for fullscreen, `Esc` to stop.
+- **Present** right in the note, with a **presenter view**: press `s` to
+  swap between the audience view and a view with the current and next
+  slide, speaker notes, a timer and a clock.
+- **Two screens** from an exported HTML deck: press `p` and the other view
+  opens in a second window. Both windows stay on the same slide whichever
+  one you use, and `s` swaps which window shows which view, so you can put
+  the audience view on the projector and keep the presenter view on your
+  laptop.
 - **Export** a self-contained HTML deck that plays in any browser, with
-  keyboard controls, speaker notes and a slide overview, or save the
-  Markdown, print to PDF, or copy either to the clipboard.
+  presenter view, second-window support, speaker notes and a slide
+  overview, or save the Markdown, print to PDF, or copy either to the
+  clipboard.
 - Follows your Standard Notes theme, respects locked notes and the
   spellcheck setting, and shows a short summary in the notes list.
 
@@ -55,6 +62,21 @@ The plugin loads from GitHub Pages, so Standard Notes needs an internet
 connection to open it. Marp's built-in themes also load their fonts from an
 online font service. Your notes stay in Standard Notes: the plugin runs in
 a sandboxed frame and sends nothing anywhere.
+
+## Presenting on two screens
+
+Standard Notes runs editors in a restricted frame: they can't open new
+windows or go fullscreen. So for a projector or second monitor:
+
+1. Choose **Export › HTML deck** (or **Second window** while presenting,
+   which does the same) and open the saved file in your browser.
+2. Press `p`. A second window opens with the presenter view.
+3. Drag the audience window to the projector and press `f` there for
+   fullscreen. If the views end up on the wrong screens, press `s`.
+
+Keys while presenting: arrows, Space or a clicker to move · `s` swap views ·
+`p` second window · `n` notes (audience view) · `o` all slides · `t` restart
+the timer (click the timer to pause) · `f` fullscreen · `Esc` stop.
 
 ## How it works
 

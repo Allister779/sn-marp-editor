@@ -38,9 +38,6 @@ const ui = {
   checksList: $('#checks-list'),
   help: $('#help'),
   present: $('#present'),
-  stage: $('#stage'),
-  presentNotes: $('#present-notes'),
-  presentCounter: $('#present-counter'),
   toast: $('#toast'),
   status: $('#status'),
   where: $('#where'),
@@ -154,7 +151,6 @@ function render() {
     state.overflow = measureOverflow();
     refreshChecks();
     markCurrent(true);
-    if (state.presenting >= 0) showPresent(state.presenting);
   });
 }
 
@@ -576,65 +572,50 @@ $('#theme-add-css').addEventListener('click', () => {
 $('#themes-close').addEventListener('click', () => { ui.themesPanel.hidden = true; });
 
 // ---------------------------------------------------------------- presenting
+// Presenting runs the same player as an exported deck, in a frame over the
+// editor: presenter view, swap and the second window all come with it.
 
 function present(n = state.current) {
   if (!state.rendered.slides.length) return;
+  const html = buildHtmlDeck({ title: deckTitle(), ...state.rendered, start: n, embedded: true });
+  const frame = document.createElement('iframe');
+  frame.id = 'present-frame';
+  frame.title = 'Presentation';
+  frame.setAttribute('allow', 'fullscreen');
+  frame.srcdoc = html;
+  ui.present.replaceChildren(frame);
   ui.present.hidden = false;
   ui.app.classList.add('presenting');
-  showPresent(n);
-  ui.present.focus();
-}
-
-function showPresent(n) {
-  const total = state.rendered.slides.length;
-  n = Math.max(0, Math.min(total - 1, n));
   state.presenting = n;
-  ui.stage.innerHTML = `<div class="marpit">${state.rendered.slides[n]}</div>`;
-  ui.presentCounter.textContent = `${n + 1} / ${total}`;
-  const notes = (state.rendered.comments[n] || []).join('\n\n');
-  ui.presentNotes.textContent = notes || 'No notes for this slide.';
+  frame.addEventListener('load', () => {
+    // a private channel to the player (see runtime.js)
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (e) => onPlayerMessage(e.data);
+    frame.contentWindow.postMessage({ 'marp-slides': true, type: 'port' }, '*', [channel.port2]);
+    try { frame.contentWindow.focus(); } catch { frame.focus(); }
+  });
 }
 
-function endPresent() {
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+function endPresent(n = state.presenting) {
   ui.present.hidden = true;
+  ui.present.replaceChildren();
   ui.app.classList.remove('presenting');
-  const n = state.presenting;
   state.presenting = -1;
-  ui.stage.innerHTML = '';
   if (n >= 0 && ui.panes.dataset.mode !== 'preview') goToLine(firstContentLine(state.info.slideStarts[n] ?? 0));
 }
 
-function toggleFullscreen() {
-  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
-  const p = ui.present.requestFullscreen?.();
-  if (!p) return toast('Fullscreen isn’t available here. Export an HTML deck to present fullscreen.');
-  p.catch(() => toast('Standard Notes blocked fullscreen. Export › HTML deck and open it in a browser to present fullscreen.'));
+function onPlayerMessage(m) {
+  if (!m || m['marp-slides'] !== true) return;
+  if (m.type === 'slide') state.presenting = m.n;
+  if (m.type === 'exit') endPresent(m.n);
+  if (m.type === 'want-window') {
+    const html = buildHtmlDeck({ title: deckTitle(), ...state.rendered, start: m.n });
+    download(fileName(deckTitle(), 'html'), 'text/html', html,
+      'Saved the deck as an HTML file. Open it in your browser and press p for a second window. Inside Standard Notes there\u2019s room for one view at a time: press s to swap.');
+  }
 }
 
 $('#present-btn').addEventListener('click', () => present(state.current));
-$('#p-prev').addEventListener('click', () => showPresent(state.presenting - 1));
-$('#p-next').addEventListener('click', () => showPresent(state.presenting + 1));
-$('#p-notes').addEventListener('click', () => ui.present.classList.toggle('show-notes'));
-$('#p-full').addEventListener('click', toggleFullscreen);
-$('#p-exit').addEventListener('click', endPresent);
-ui.stage.addEventListener('click', (e) => {
-  if (e.target.closest('a')) return;
-  const r = ui.stage.getBoundingClientRect();
-  showPresent(state.presenting + (e.clientX < r.left + r.width / 3 ? -1 : 1));
-});
-ui.present.addEventListener('keydown', (e) => {
-  const k = e.key;
-  if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(k)) showPresent(state.presenting + 1);
-  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) showPresent(state.presenting - 1);
-  else if (k === 'Home') showPresent(0);
-  else if (k === 'End') showPresent(state.rendered.slides.length - 1);
-  else if (k === 'Escape') { if (!document.fullscreenElement) endPresent(); }
-  else if (k === 'n') ui.present.classList.toggle('show-notes');
-  else if (k === 'f') toggleFullscreen();
-  else return;
-  e.preventDefault();
-});
 
 // ---------------------------------------------------------------- export
 
@@ -644,7 +625,7 @@ function deckTitle() {
   return previewText(state.text, 200).replace(/ · \d+ slides?$/, '') || 'Slides';
 }
 
-function download(name, type, content) {
+function download(name, type, content, message) {
   try {
     const url = URL.createObjectURL(new Blob([content], { type }));
     const a = document.createElement('a');
@@ -654,7 +635,7 @@ function download(name, type, content) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    toast(`Saving ${name}. If no file appears, use one of the Copy options instead.`);
+    toast(message || `Saving ${name}. If no file appears, use one of the Copy options instead.`);
   } catch {
     toast('Downloads are blocked here. Use one of the Copy options instead.');
   }
@@ -709,7 +690,7 @@ function toast(msg) {
   ui.toast.textContent = msg;
   ui.toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 4200);
+  toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 7000);
 }
 
 function escape(s) {

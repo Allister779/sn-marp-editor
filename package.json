@@ -1,6 +1,6 @@
 {
   "name": "sn-marp-editor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A Standard Notes editor for writing Marp slide decks, with live preview, writing checks, presenter mode and export.",
   "private": true,
   "license": "AGPL-3.0-only",
