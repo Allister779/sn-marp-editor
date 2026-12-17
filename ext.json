@@ -1,0 +1,13 @@
+{
+  "identifier": "io.github.allister779.marp-editor",
+  "name": "Marp Slides",
+  "content_type": "SN|Component",
+  "area": "editor-editor",
+  "version": "0.4.0",
+  "description": "A Standard Notes editor for writing Marp slide decks, with live preview, writing checks, presenter mode and export.",
+  "url": "https://allister779.github.io/sn-marp-editor/index.html",
+  "thumbnail_url": "https://allister779.github.io/sn-marp-editor/icon.svg",
+  "note_type": "markdown",
+  "file_type": "md",
+  "spellcheckControl": true
+}
